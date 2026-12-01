@@ -15,13 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and training configs, the examples and the notebooks all default to it. Pass
   `bodhan-ai/indic-translate` (`model=`, `--model`, `model.model_path`) to keep the previous model.
   The served name (`indic_translate`) and the hosted API model are unchanged.
-- **MT finetuning docs** drop the "provisional recipe" warning. The finetuning guide,
-  [`docs/mt/training.md`](https://github.com/Bodhan-AI/bodhan_genai/blob/main/docs/mt/training.md),
-  now opens with a diagram of the pipeline, from bitext to a served, evaluated checkpoint, and
-  links the training code,
-  [`src/bodhan_genai/mt/training/train.py`](https://github.com/Bodhan-AI/bodhan_genai/blob/main/src/bodhan_genai/mt/training/train.py)
-  (TRL `SFTTrainer` with LoRA, launched with `scripts/mt/train_lora.sh` over DDP on one GPU, one
-  node or several nodes).
+- **MT finetuning docs** drop the "provisional recipe" warning; `docs/mt/training.md` now opens with
+  a diagram of the pipeline, from bitext to a served, evaluated checkpoint.
+
 - **`LANGUAGE_NAMES` is 26, was 25** — `kas_Deva` (Kashmiri in Devanagari) was added. The served
   API contract carries the code and names it as the one code the table omitted.
 - **The default backend is now resolved, not hardcoded.** With `BODHAN_API_KEY` or
