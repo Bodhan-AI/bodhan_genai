@@ -117,8 +117,9 @@ Take one Paracetamol tablet after meals, twice a day.
 ```
 
 - **With no instructions the block is left out**, and the prompt is the same, byte for byte, as
-  for `bodhan-ai/indic-translate`. Every script, backend and finetune path in this package works
-  with both models; only the instructions need `indic-translate-IT`.
+  for `bodhan-ai/indic-translate`. `indic-translate-IT` is the package default, and every script,
+  backend and finetune path works with both models; only the instructions need
+  `indic-translate-IT`.
 - `<|instructions>` and `<instructions|>` are written as plain text. The `indic-translate-IT`
   tokenizer turns each into one special token. Load the tokenizer that ships with the model, or
   the markers become ordinary text and the instructions are ignored.

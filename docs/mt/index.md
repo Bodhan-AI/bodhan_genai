@@ -6,8 +6,10 @@ language-script combinations, 44 directions). A decoder-only multimodal LLM
 instruction-tuned for translation.
 
 Published at
-[`bodhan-ai/indic-translate`](https://huggingface.co/bodhan-ai/indic-translate) — see the model
-card there for capability details, supported languages and quality numbers.
+[`bodhan-ai/indic-translate-IT`](https://huggingface.co/bodhan-ai/indic-translate-IT), the default
+here, which also follows plain-English instructions, and
+[`bodhan-ai/indic-translate`](https://huggingface.co/bodhan-ai/indic-translate), the same base model
+without them. See the model cards for capability details, supported languages and quality numbers.
 
 ## What it does
 
@@ -42,7 +44,7 @@ flowchart LR
 ```python
 from bodhan_genai.mt import IndicMTEngine
 
-with IndicMTEngine("bodhan-ai/indic-translate") as engine:
+with IndicMTEngine("bodhan-ai/indic-translate-IT") as engine:
     print(engine.translate("The committee approved the proposal.", tgt_lang="hin_Deva").text)
 ```
 

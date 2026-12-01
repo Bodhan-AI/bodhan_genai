@@ -5,8 +5,10 @@ combinations, 44 directions). A decoder-only multimodal LLM
 (`Gemma4ForConditionalGeneration`, base `google/gemma-4-E4B-it`, 7.94 B params bf16),
 instruction-tuned for translation.
 
-Published at [`bodhan-ai/indic-translate`](https://huggingface.co/bodhan-ai/indic-translate) —
-the model card there has the capability details, supported languages and quality numbers.
+Published at [`bodhan-ai/indic-translate-IT`](https://huggingface.co/bodhan-ai/indic-translate-IT),
+the default here, which also follows plain-English instructions, and
+[`bodhan-ai/indic-translate`](https://huggingface.co/bodhan-ai/indic-translate), the same base model
+without them. The model cards have the capability details, supported languages and quality numbers.
 
 | capability | how you ask for it |
 |---|---|
@@ -179,7 +181,7 @@ Retry, rate limits and the error taxonomy: [docs/mt/api.md](../../../docs/mt/api
 ```python
 from bodhan_genai.mt import IndicMTEngine
 
-with IndicMTEngine("bodhan-ai/indic-translate") as engine:
+with IndicMTEngine("bodhan-ai/indic-translate-IT") as engine:
     print(engine.translate("The committee approved the proposal.", tgt_lang="hin_Deva").text)
     print(engine.translate("समिति ने प्रस्ताव को मंजूरी दे दी।", tgt_lang="English").text)
 ```

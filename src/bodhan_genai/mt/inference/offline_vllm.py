@@ -13,7 +13,7 @@ Examples
 --------
     # batch translate a file, one segment per line
     python -m bodhan_genai.mt.inference.offline_vllm \\
-        --model bodhan-ai/indic-translate --tgt-lang Hindi \\
+        --model bodhan-ai/indic-translate-IT --tgt-lang Hindi \\
         --input-file segments.txt --output-file out.jsonl
 
     # long-context document translation on 2 GPUs
@@ -84,7 +84,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--config", help="YAML config supplying defaults for these flags")
     p.add_argument(
         "--model",
-        default="bodhan-ai/indic-translate",
+        default="bodhan-ai/indic-translate-IT",
         help="local path or Hugging Face repo id",
     )
     add_language_args(p)

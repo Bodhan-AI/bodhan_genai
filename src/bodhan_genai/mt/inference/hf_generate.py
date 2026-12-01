@@ -7,7 +7,7 @@ Examples
 --------
     # single segment
     python -m bodhan_genai.mt.inference.hf_generate \\
-        --model bodhan-ai/indic-translate \\
+        --model bodhan-ai/indic-translate-IT \\
         --tgt-lang Hindi \\
         --text "The committee approved the proposal after a long debate."
 
@@ -50,7 +50,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument(
         "--model",
-        default="bodhan-ai/indic-translate",
+        default="bodhan-ai/indic-translate-IT",
         help="local path or Hugging Face repo id",
     )
     p.add_argument(

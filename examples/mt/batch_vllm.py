@@ -27,7 +27,7 @@ from bodhan_genai.mt import IndicMTEngine
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    p.add_argument("--model", default="bodhan-ai/indic-translate")
+    p.add_argument("--model", default="bodhan-ai/indic-translate-IT")
     p.add_argument("--input-file", required=True, help="one segment per line")
     p.add_argument("--tgt-langs", nargs="+", required=True, help="names or FLORES codes")
     p.add_argument("--src-lang", default=None, help="recorded in the output only")

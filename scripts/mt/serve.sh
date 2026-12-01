@@ -47,7 +47,7 @@ if [ "${BODHAN_GENAI_DEPLOYMENT:-}" != "1" ]; then
     fi
     unset CHECKPOINT
 fi
-MODEL="${CHECKPOINT:-bodhan-ai/indic-translate}"
+MODEL="${CHECKPOINT:-bodhan-ai/indic-translate-IT}"
 SERVED_NAME="${SERVED_NAME:-indic_translate}"
 GPU="${GPU:-0}"
 PORT="${PORT:-8000}"

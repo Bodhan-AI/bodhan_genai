@@ -19,7 +19,7 @@ from bodhan_genai.mt import IndicMTEngine
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    p.add_argument("--model", default="bodhan-ai/indic-translate")
+    p.add_argument("--model", default="bodhan-ai/indic-translate-IT")
     p.add_argument("--tgt-lang", default="Hindi", help="name or FLORES code, e.g. hin_Deva")
     p.add_argument("--text", default="The committee approved the proposal after a long debate.")
     p.add_argument(

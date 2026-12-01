@@ -78,8 +78,8 @@ RUN uv pip install ".[mt-serve]" \
 
 # --- runtime -----------------------------------------------------------------
 # Weights (15.9 GB) are NOT baked in: mount them under /models (see serve_docker.sh)
-# or let serve.sh pull its default hub id, bodhan-ai/indic-translate, which is public and
-# needs no credentials. For a gated or private checkpoint, note that the `hf auth login`
+# or let serve.sh pull its default hub id, bodhan-ai/indic-translate-IT. For a gated or private
+# checkpoint, including the default, note that the `hf auth login`
 # half of serve.sh's credentials advice is useless in a container — HF_TOKEN is the only
 # route in, and without it the pull 401s minutes after a healthy-looking start.
 # HF_HOME points into /models so a hub download can be mounted through and survive

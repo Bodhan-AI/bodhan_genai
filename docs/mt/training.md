@@ -88,8 +88,8 @@ model. Set `model.model_path`:
 
 | `model.model_path` | when |
 |---|---|
-| `bodhan-ai/indic-translate` (default) | plain translation |
-| `bodhan-ai/indic-translate-IT` | your data has instructions, or you want to keep instruction following |
+| `bodhan-ai/indic-translate-IT` (default) | your data has instructions, or you want to keep instruction following |
+| `bodhan-ai/indic-translate` | plain translation only |
 
 To keep or teach instruction following, finetune `indic-translate-IT` on data that includes
 instructed rows (`instructions_field` in the render config, see

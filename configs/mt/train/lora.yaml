@@ -21,7 +21,7 @@ model:
   #
   # Accepts a Hub repo id or a local directory. Gated repo: `hf auth login`.
   # Point it at "google/gemma-4-E4B-it" only to reproduce IndicTranslate from scratch.
-  model_path: "bodhan-ai/indic-translate"   # or bodhan-ai/indic-translate-IT (same base)
+  model_path: "bodhan-ai/indic-translate-IT"   # or bodhan-ai/indic-translate (same base)
   tokenizer_path: ""              # empty = use model_path
   max_seq_length: 8192            # sentence corpora fit far under this; documents need it
   torch_dtype: "bfloat16"

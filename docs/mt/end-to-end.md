@@ -68,7 +68,7 @@ export HF_DATASETS_CACHE=$HF_HOME/datasets
 ```python
 from bodhan_genai.mt import IndicMTEngine
 
-with IndicMTEngine("bodhan-ai/indic-translate") as engine:
+with IndicMTEngine("bodhan-ai/indic-translate-IT") as engine:
     print(engine.translate("The committee approved the proposal.", tgt_lang="hin_Deva").text)
     print(engine.translate("समिति ने प्रस्ताव को मंजूरी दे दी।", tgt_lang="English").text)
 ```

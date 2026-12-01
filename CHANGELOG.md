@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The default model is now `bodhan-ai/indic-translate-IT`.** It is the same base model as
+  `bodhan-ai/indic-translate` and also follows instructions; with no instructions it takes the same
+  prompt. `IndicMTEngine()`, the `hf` and `vllm` CLIs, `scripts/mt/serve.sh`, the sample inference
+  and training configs, the examples and the notebooks all default to it. Pass
+  `bodhan-ai/indic-translate` (`model=`, `--model`, `model.model_path`) to keep the previous model.
+  The served name (`indic_translate`) and the hosted API model are unchanged.
+
 - **`LANGUAGE_NAMES` is 26, was 25** — `kas_Deva` (Kashmiri in Devanagari) was added. The served
   API contract carries the code and names it as the one code the table omitted.
 - **The default backend is now resolved, not hardcoded.** With `BODHAN_API_KEY` or

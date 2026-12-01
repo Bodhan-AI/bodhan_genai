@@ -35,7 +35,7 @@ logger = logging.getLogger("mt.engine.offline")
 #: The published checkpoint, so IndicMTEngine() matches IndicTTSEngine(), IndicOCR() and
 #: IndicASREngine() in taking no required argument. Public on the Hub. A caller on the
 #: hosted API needs no checkpoint at all; ``model`` is then ignored.
-DEFAULT_MODEL_REPO = "bodhan-ai/indic-translate"
+DEFAULT_MODEL_REPO = "bodhan-ai/indic-translate-IT"
 
 #: The context window the released checkpoint is validated at. The architecture
 #: allows up to 131072, but only 32768 has been measured end to end.
