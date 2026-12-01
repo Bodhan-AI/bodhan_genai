@@ -13,7 +13,7 @@ Examples
 --------
     # batch translate a file, one segment per line
     python -m bodhan_genai.mt.inference.offline_vllm \\
-        --model bodhan-ai/indic-translate --tgt-lang Hindi \\
+        --model bodhan-ai/indic-translate-IT --tgt-lang Hindi \\
         --input-file segments.txt --output-file out.jsonl
 
     # long-context document translation on 2 GPUs
@@ -33,6 +33,7 @@ import yaml
 
 from bodhan_genai.mt.engine.offline import DEFAULT_MAX_MODEL_LEN
 from bodhan_genai.mt.inference.common import (
+    add_instruction_args,
     add_io_args,
     add_language_args,
     add_sampling_args,
@@ -83,10 +84,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--config", help="YAML config supplying defaults for these flags")
     p.add_argument(
         "--model",
-        default="bodhan-ai/indic-translate",
+        default="bodhan-ai/indic-translate-IT",
         help="local path or Hugging Face repo id",
     )
     add_language_args(p)
+    add_instruction_args(p)
     add_io_args(p)
     add_sampling_args(p)
     p.add_argument("--seed", type=int, default=0, help="only used when --temperature > 0")
@@ -151,7 +153,12 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         # vLLM schedules the whole list as one continuous batch — no manual chunking.
-        results = engine.translate_batch(texts, tgt_lang=args.tgt_lang, src_lang=args.src_lang)
+        results = engine.translate_batch(
+            texts,
+            tgt_lang=args.tgt_lang,
+            src_lang=args.src_lang,
+            instructions=args.instruction,
+        )
         write_results(results, args.output_file)
         return 0
     finally:

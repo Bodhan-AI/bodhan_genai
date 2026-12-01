@@ -7,7 +7,7 @@ Examples
 --------
     # single segment
     python -m bodhan_genai.mt.inference.hf_generate \\
-        --model bodhan-ai/indic-translate \\
+        --model bodhan-ai/indic-translate-IT \\
         --tgt-lang Hindi \\
         --text "The committee approved the proposal after a long debate."
 
@@ -30,6 +30,7 @@ import argparse
 import sys
 
 from bodhan_genai.mt.inference.common import (
+    add_instruction_args,
     add_io_args,
     add_language_args,
     add_sampling_args,
@@ -49,7 +50,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument(
         "--model",
-        default="bodhan-ai/indic-translate",
+        default="bodhan-ai/indic-translate-IT",
         help="local path or Hugging Face repo id",
     )
     p.add_argument(
@@ -58,6 +59,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="PEFT adapter to attach on top of --model (HF backend only)",
     )
     add_language_args(p)
+    add_instruction_args(p)
     add_io_args(p)
     p.add_argument("--interactive", action="store_true", help="read segments from a prompt loop")
     add_sampling_args(p)
@@ -115,7 +117,12 @@ def main(argv: list[str] | None = None) -> int:
                     break
                 if not line:
                     break
-                result = engine.translate(line, tgt_lang=args.tgt_lang, src_lang=args.src_lang)
+                result = engine.translate(
+                    line,
+                    tgt_lang=args.tgt_lang,
+                    src_lang=args.src_lang,
+                    instructions=args.instruction,
+                )
                 print("tgt>", result.text if result.ok else f"[error] {result.error}")
             return 0
 
@@ -129,7 +136,12 @@ def main(argv: list[str] | None = None) -> int:
         for start in range(0, len(texts), args.batch_size):
             batch = texts[start : start + args.batch_size]
             results.extend(
-                engine.translate_batch(batch, tgt_lang=args.tgt_lang, src_lang=args.src_lang)
+                engine.translate_batch(
+                    batch,
+                    tgt_lang=args.tgt_lang,
+                    src_lang=args.src_lang,
+                    instructions=args.instruction,
+                )
             )
             done = min(start + args.batch_size, len(texts))
             print(f"[run] {done}/{len(texts)}", file=sys.stderr)

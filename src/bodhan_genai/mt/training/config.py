@@ -1,9 +1,9 @@
 """Finetuning configuration: dataclass schema + YAML loader.
 
-PROVISIONAL — see the module docstring of :mod:`bodhan_genai.mt.training`. The
-trainer behind this schema may change; the schema deliberately uses neutral names
-(``max_seq_length``, ``eval_fraction``) rather than TRL's own field names wherever
-a neutral one reads as well, so a swap does not force every config to be rewritten.
+See the module docstring of :mod:`bodhan_genai.mt.training`. The schema
+deliberately uses neutral names (``max_seq_length``, ``eval_fraction``) rather than
+TRL's own field names wherever a neutral one reads as well, so a different trainer
+does not force every config to be rewritten.
 
 The ``training`` section is passed through to the trainer's config object as
 **kwargs, mirroring how ``bodhan_genai.tts.training.config`` hands its ``training``

@@ -13,7 +13,7 @@ Subpackages
 - ``engine``: PUBLIC API — ``IndicMTEngine``, ``MTSamplingConfig``, ``MTResult``.
 - ``inference``: batch (vLLM) and reference (HF ``generate``) CLIs.
 - ``data``: bitext -> instruction JSONL rendering and the training-dataset loader.
-- ``training``: LoRA finetuning (provisional; see ``docs/mt/training.md``).
+- ``training``: LoRA finetuning (see ``docs/mt/training.md``).
 - ``serving``: typed client for a stock ``vllm serve`` OpenAI-compatible endpoint.
 - ``eval``: IN22 score replication (BLEU / chrF++).
 - ``tools``: checkpoint surgery — the KV-shared ``k_norm`` sidecar vLLM requires.
@@ -37,11 +37,13 @@ _LAZY = {
     "IndicMTEngine": "bodhan_genai.mt.engine.offline",
     "MTSamplingConfig": "bodhan_genai.mt.engine.types",
     "MTResult": "bodhan_genai.mt.engine.types",
+    "MTRequest": "bodhan_genai.mt.engine.types",
     "LANGUAGE_NAMES": "bodhan_genai.mt.templates.prompt",
     "STOP_STRINGS": "bodhan_genai.mt.templates.prompt",
     "build_conversation": "bodhan_genai.mt.templates.prompt",
     "build_instruction": "bodhan_genai.mt.templates.prompt",
     "resolve_language": "bodhan_genai.mt.templates.prompt",
+    "resolve_target_name": "bodhan_genai.mt.templates.prompt",
 }
 
 __all__ = ["__version__", *sorted(_LAZY)]

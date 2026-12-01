@@ -10,7 +10,7 @@
 # Auto-resume: re-launching with the same training.output_dir resumes from the
 # last checkpoint (set `resume: false` in the config to start fresh).
 #
-# The recipe is PROVISIONAL — see docs/mt/training.md.
+# See docs/mt/training.md.
 
 set -euo pipefail
 cd "$(dirname "$0")/../.."

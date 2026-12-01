@@ -6,7 +6,7 @@
 #
 # Still required on the CLI: --tgt-lang, and one of --text / --input-file / stdin.
 
-model: "bodhan-ai/indic-translate"
+model: "bodhan-ai/indic-translate-IT"
 # e.g. model: /path/to/local/checkpoint      # a local dir or a merged finetune
 
 engine:

@@ -1,8 +1,7 @@
-"""The finetuning stack is provisional; this test keeps it cheap to replace.
+"""The finetuning stack stays cheap to replace.
 
-``bodhan_genai.mt.training`` is a working default, not a settled decision — the
-trainer behind it may be replaced. That stays cheap only while the coupling stays
-one-way, so two invariants are enforced mechanically rather than by review habit:
+``bodhan_genai.mt.training`` sits behind two data contracts, so another trainer can
+take its place. That stays cheap only while the coupling stays one-way, so two invariants are enforced mechanically rather than by review habit:
 
 1.  **Nothing outside ``mt/training/`` imports from ``mt.training``.** The rest of
     the package talks to training through two data contracts instead: the
@@ -66,8 +65,8 @@ def test_only_training_imports_training(path: Path):
 
     offenders = {n for n in _imported_names(path) if n.startswith(TRAINING_PKG)}
     assert not offenders, (
-        f"{rel} imports {', '.join(sorted(offenders))}. The training stack is "
-        f"provisional and must stay replaceable — talk to it through the rendered "
+        f"{rel} imports {', '.join(sorted(offenders))}. The training stack "
+        f"must stay replaceable — talk to it through the rendered "
         f"`messages` JSONL and the adapter directory instead. See "
         f"tests/mt/test_training_is_replaceable.py."
     )
