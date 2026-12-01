@@ -88,6 +88,12 @@ scripts/mt/train_lora.sh configs/mt/train/lora.yaml
 NUM_GPUS=4 scripts/mt/train_lora.sh              # override the GPU count
 ```
 
+The launcher runs `accelerate launch -m bodhan_genai.mt.training.train <config>`. The training code
+itself is one file,
+[`src/bodhan_genai/mt/training/train.py`](https://github.com/Bodhan-AI/bodhan_genai/blob/main/src/bodhan_genai/mt/training/train.py):
+TRL's `SFTTrainer` with a PEFT LoRA adapter, configured by
+[`configs/mt/train/lora.yaml`](https://github.com/Bodhan-AI/bodhan_genai/blob/main/configs/mt/train/lora.yaml).
+
 Re-running with the same `training.output_dir` resumes from the last checkpoint
 (optimizer/scheduler/LR/step restored). Set `resume: false` to start fresh.
 
