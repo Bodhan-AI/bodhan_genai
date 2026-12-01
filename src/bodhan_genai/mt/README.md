@@ -61,7 +61,7 @@ flowchart LR
   direction, global dedup, train/dev split (`scripts/mt/render.sh`).
 - **LoRA finetuning at 8k context** — TRL `SFTTrainer` + PEFT with an assistant-only loss mask, DDP
   via `accelerate` (`scripts/mt/train_lora.sh`), auto-resume, early stopping on `eval_loss`.
-  **Provisional recipe** — see [docs/mt/training.md](../../../docs/mt/training.md).
+  See [docs/mt/training.md](../../../docs/mt/training.md).
 - **Serving is stock `vllm serve`** — no custom server to maintain (`scripts/mt/serve.sh` is a
   wrapper), plus `MTClient`, a typed client that owns the prompt contract.
 - **Checkpoint surgery for serving** — `tools.vllm_ready` adds the KV-shared `k_norm` tensors stock
@@ -343,7 +343,7 @@ Field-by-field docs in [docs/mt/configs.md](../../../docs/mt/configs.md).
 | file | purpose |
 |---|---|
 | `configs/mt/data/render.yaml` | Bitext → instruction chat rows: sources, variants, dev split |
-| `configs/mt/train/lora.yaml` | The 8k LoRA finetune (provisional recipe) |
+| `configs/mt/train/lora.yaml` | The 8k LoRA finetune |
 | `configs/mt/infer/offline_vllm.yaml` | Offline batch translation defaults |
 | `configs/mt/accelerate/single_node.yaml` | Single-node accelerate + DDP launcher config |
 | `configs/mt/accelerate/multinode.yaml` | Multi-node DDP launcher (c10d rendezvous) |

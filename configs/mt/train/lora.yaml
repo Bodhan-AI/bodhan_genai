@@ -1,7 +1,6 @@
 # bodhan_genai.mt — LoRA finetuning, 8k context.
 #
-# PROVISIONAL RECIPE. These are working defaults, not a qualified configuration:
-# the trainer behind this schema may be replaced. See docs/mt/training.md.
+# See docs/mt/training.md.
 #
 # Launch with:
 #   scripts/mt/train_lora.sh configs/mt/train/lora.yaml

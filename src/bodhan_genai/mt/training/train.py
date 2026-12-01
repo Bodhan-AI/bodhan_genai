@@ -1,8 +1,7 @@
 """``python -m bodhan_genai.mt.training.train`` — LoRA finetuning for IndicTranslate.
 
-PROVISIONAL. This is a working default, not a qualified recipe — see
-``docs/mt/training.md``. Nothing outside ``bodhan_genai.mt.training`` imports from
-here; the contract with the rest of the package is only:
+See ``docs/mt/training.md``. Nothing outside ``bodhan_genai.mt.training`` imports
+from here; the contract with the rest of the package is only:
 
     in   rendered `messages` JSONL   (bodhan_genai.mt.data.render)
     out  a PEFT adapter directory    (-> training.merge -> tools.vllm_ready)

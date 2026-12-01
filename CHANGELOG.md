@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and training configs, the examples and the notebooks all default to it. Pass
   `bodhan-ai/indic-translate` (`model=`, `--model`, `model.model_path`) to keep the previous model.
   The served name (`indic_translate`) and the hosted API model are unchanged.
+- **MT finetuning docs** drop the "provisional recipe" warning; `docs/mt/training.md` now opens with
+  a diagram of the pipeline, from bitext to a served, evaluated checkpoint.
 
 - **`LANGUAGE_NAMES` is 26, was 25** — `kas_Deva` (Kashmiri in Devanagari) was added. The served
   API contract carries the code and names it as the one code the table omitted.

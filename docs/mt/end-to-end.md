@@ -179,9 +179,6 @@ reproducible run to run.
 
 ## 2. Finetune
 
-> The finetuning recipe is a **provisional default** — see [training.md](training.md). It works and is
-> a reasonable starting point, not a configuration shown to be optimal.
-
 ### 2a. Prepare data
 
 Start from bitext JSONL — one object per line, a source field and a target field. The field *names*

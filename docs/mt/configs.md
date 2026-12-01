@@ -9,7 +9,7 @@ if you need it locally.
 | file | purpose |
 |---|---|
 | `configs/mt/data/render.yaml` | bitext → instruction chat rows |
-| `configs/mt/train/lora.yaml` | the 8k LoRA finetune (provisional) |
+| `configs/mt/train/lora.yaml` | the 8k LoRA finetune |
 | `configs/mt/infer/offline_vllm.yaml` | offline batch inference defaults |
 | `configs/mt/accelerate/single_node.yaml` | single-node DDP launcher |
 | `configs/mt/accelerate/multinode.yaml` | multi-node DDP launcher (c10d rendezvous) |
@@ -57,7 +57,7 @@ Consumed by `python -m bodhan_genai.mt.data.render`. Full narrative in
 ## `configs/mt/train/lora.yaml`
 
 Consumed by `python -m bodhan_genai.mt.training.train`, normally via
-`scripts/mt/train_lora.sh`. **Provisional recipe** — see [training.md](training.md).
+`scripts/mt/train_lora.sh`. See [training.md](training.md).
 
 ### `model:`
 

@@ -1,22 +1,32 @@
 # Finetuning IndicTranslate
 
-> ## ⚠️ This recipe is a provisional default
->
-> It works and it is a reasonable starting point, but it is **not a qualified configuration**: no
-> release has been trained with it from this repo, and the trainer behind it may be replaced.
-> Treat the numbers below as defaults to adjust, not as settings shown to be optimal.
->
-> What *is* stable is the boundary around it. Nothing outside `bodhan_genai.mt.training` imports
-> from it, and the rest of the package talks to training through exactly two contracts:
->
-> | contract | shape |
-> |---|---|
-> | **input** | rendered `messages` JSONL, from `bodhan_genai.mt.data.render` |
-> | **output** | a PEFT adapter directory → `training.merge` → `tools.vllm_ready` |
->
-> Any trainer that reads that JSONL and emits an adapter drops in without touching the engine, the
-> prompt contract, the data pipeline, serving or eval. `tests/mt/test_training_is_replaceable.py`
-> enforces this mechanically.
+A LoRA finetune of `bodhan-ai/indic-translate-IT` (the default) or `bodhan-ai/indic-translate`,
+run through `scripts/mt/train_lora.sh`, which wraps `accelerate launch` over DDP. It starts from a
+model that already translates, so a small corpus is enough to adapt it to a domain, a style or new
+instructions.
+
+```mermaid
+flowchart LR
+    A["bitext JSONL<br/>source, target,<br/>optional instructions"] -->|"scripts/mt/render.sh"| B["messages JSONL<br/>train + dev"]
+    H["bodhan-ai/indic-translate-IT<br/>or bodhan-ai/indic-translate"] --> C
+    B --> C["scripts/mt/train_lora.sh<br/>TRL SFTTrainer + LoRA<br/>DDP: 1 GPU, 1 node, N nodes"]
+    C --> D["LoRA adapter<br/>training.output_dir"]
+    D -->|"scripts/mt/merge.sh"| E["merged checkpoint<br/>+ vLLM sidecar"]
+    D -.->|"--adapter-dir"| F["HF inference<br/>IndicMTEngine / hf CLI"]
+    E --> G["scripts/mt/serve.sh --model<br/>vLLM, OpenAI API"]
+    G --> I["scripts/mt/eval.sh<br/>IN22"]
+```
+
+Training meets the rest of the package at exactly two points:
+
+| | shape |
+|---|---|
+| **input** | rendered `messages` JSONL, from `bodhan_genai.mt.data.render` |
+| **output** | a PEFT adapter directory → `training.merge` → `tools.vllm_ready` |
+
+Nothing outside `bodhan_genai.mt.training` imports from it, so the engine, the prompt contract, the
+data pipeline, serving and eval never depend on how the adapter was trained.
+`tests/mt/test_training_is_replaceable.py` keeps it that way.
 
 ## What it is
 

@@ -65,7 +65,7 @@ checkpoint and no GPU at all — `IndicMTEngine()` with no arguments.
 - [Prompt contract](prompt_contract.md) — the request format, and what breaks it
 - [Hosted API](api.md) — translating with a token instead of a GPU
 - [Data pipeline](data_pipeline.md) — bitext to instruction chat rows
-- [Training](training.md) — LoRA finetuning (provisional recipe)
+- [Training](training.md) — LoRA finetuning, 1 GPU to multi-node
 - [Serving](serving.md) — stock `vllm serve` plus the typed client
 - [Eval](eval.md) — IN22 replication, BLEU and chrF++
 - [Configs](configs.md) — field-by-field config reference
