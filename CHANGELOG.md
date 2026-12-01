@@ -17,6 +17,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Instructions, for `bodhan-ai/indic-translate-IT`.** `instructions=[...]` on
+  `IndicMTEngine.translate` / `translate_batch` / `translate_document` and on `MTClient`, and a
+  repeatable `--instruction` flag on the `hf`, `vllm` and client CLIs. The instructions are plain
+  English, one per item ("Keep 'Infosys' in English.", "Write dates in the numeric form
+  DD/MM/YYYY."). They are rendered as a numbered block between `<|instructions>` and
+  `<instructions|>`, by the same `build_instruction` every path uses. With no instructions the
+  prompt is unchanged, byte for byte, so every inference and finetune path works with both
+  `bodhan-ai/indic-translate` and `bodhan-ai/indic-translate-IT`. Instructions are refused, before
+  any request is sent, for Roman, code-mixed and transliteration requests, for multi-line
+  instructions, for the reserved markers, and on the hosted API backend. See
+  `docs/mt/prompt_contract.md#instructions`.
+- **Instructed finetuning data.** `instructions_field` on a render source reads a list of
+  instructions per row and renders it into the prompt, so `bodhan-ai/indic-translate-IT` can be
+  finetuned on data with and without instructions. Reverse-direction rows stay plain.
 - **The hosted Bodhan API as a third MT backend** (`bodhan_genai.mt.engine.api`), the default when
   `BODHAN_API_KEY` or `BODHAN_API_TOKEN` is set. Translate with a token instead of a GPU: no
   checkpoint, no extras, stdlib `urllib.request` only. It targets the **OpenAI-compatible**

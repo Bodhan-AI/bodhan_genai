@@ -76,6 +76,11 @@ engine.translate(text, tgt_lang="kas_Deva")  # qualifier preserved
 Verified against the live endpoint for native, Roman, transliteration, code-mix, and the
 script-qualified names.
 
+The one exception is `instructions=`. The hosted service runs `bodhan-ai/indic-translate`, which is
+not trained to follow instructions, so the engine raises before sending a request that carries
+them. For instructions, run `bodhan-ai/indic-translate-IT` locally (see
+[the prompt contract](prompt_contract.md#instructions)).
+
 `tgt_lang` accepts everything the rest of the package accepts — FLORES code, short code, bare
 name, qualified name — resolved by the same `resolve_target_name`, so the served and local paths
 cannot drift. An unsupported language raises **before** a request is sent and is never mapped to a

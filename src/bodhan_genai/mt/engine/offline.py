@@ -13,6 +13,7 @@ from __future__ import annotations
 import logging
 import os
 import time
+from collections.abc import Sequence
 from typing import Any, Protocol, runtime_checkable
 
 from bodhan_genai.mt.engine.backends import find_api_key, resolve_backend_name
@@ -24,6 +25,7 @@ from bodhan_genai.mt.engine.types import (
 )
 from bodhan_genai.mt.templates.prompt import (
     STOP_STRINGS,
+    normalize_instructions,
     render_conversations,
     resolve_target_name,
 )
@@ -110,6 +112,10 @@ class PromptedBackend:
     def health(self) -> bool:
         inner = getattr(self._inner, "health", None)
         return True if inner is None else bool(inner())
+
+    @property
+    def supports_instructions(self) -> bool:
+        return bool(getattr(self._inner, "supports_instructions", True))
 
 
 # --------------------------------------------------------------------------- #
@@ -431,12 +437,23 @@ class IndicMTEngine:
         tgt_lang: str,
         src_lang: str | None = None,
         script: str = "native",
+        instructions: Sequence[str] | None = None,
         **overrides,
     ) -> MTResult:
         """Translate one segment. Never raises for generation failure — see
-        ``MTResult.error``."""
+        ``MTResult.error``.
+
+        ``instructions`` are plain-English directions, one per item, followed by
+        ``bodhan-ai/indic-translate-IT`` -- for example ``["Keep 'Infosys' in
+        English.", "Write dates in the numeric form DD/MM/YYYY."]``.
+        """
         return self.translate_batch(
-            [text], tgt_lang=tgt_lang, src_lang=src_lang, script=script, **overrides
+            [text],
+            tgt_lang=tgt_lang,
+            src_lang=src_lang,
+            script=script,
+            instructions=instructions,
+            **overrides,
         )[0]
 
     def translate_batch(
@@ -447,6 +464,7 @@ class IndicMTEngine:
         src_lang: str | None = None,
         script: str = "native",
         task: str = "translate",
+        instructions: Sequence[str] | None = None,
         **overrides,
     ) -> list[MTResult]:
         """Translate a list of segments in one batched call.
@@ -454,9 +472,16 @@ class IndicMTEngine:
         The language, script and task are resolved before anything is generated,
         so a typo fails immediately rather than after a 16 GB model load and a
         full batch. ``script`` selects the output rendering (``native``,
-        ``roman``, ``code_mixed``).
+        ``roman``, ``code_mixed``). ``instructions`` apply to every segment of
+        the batch; see :meth:`translate`.
         """
         tgt_name = resolve_target_name(tgt_lang, script=script, task=task)
+        cleaned = normalize_instructions(instructions, script=script, task=task)
+        if cleaned and not getattr(self._backend, "supports_instructions", True):
+            raise ValueError(
+                f"the {self.backend_name!r} backend does not accept instructions; "
+                "serve bodhan-ai/indic-translate-IT locally (backend='vllm' or 'hf')"
+            )
         # Transport-level fail-fast, for a backend that cannot carry some
         # (task, script) pair. Saying so here beats a 4xx after the batch is
         # already in flight. No current backend restricts anything.
@@ -470,7 +495,14 @@ class IndicMTEngine:
             return results
 
         requests = [
-            MTRequest(text=t, tgt_lang=tgt_lang, script=script, task=task, src_lang=src_lang)
+            MTRequest(
+                text=t,
+                tgt_lang=tgt_lang,
+                script=script,
+                task=task,
+                src_lang=src_lang,
+                instructions=cleaned,
+            )
             for t in texts
         ]
 
@@ -526,6 +558,7 @@ class IndicMTEngine:
         tgt_lang: str,
         src_lang: str | None = None,
         script: str = "native",
+        instructions: Sequence[str] | None = None,
         **overrides,
     ) -> MTResult:
         """Translate a whole document as ONE request, preserving its structure.
@@ -534,7 +567,12 @@ class IndicMTEngine:
         default of 512 is sized for sentences and will truncate.
         """
         return self.translate(
-            text, tgt_lang=tgt_lang, src_lang=src_lang, script=script, **overrides
+            text,
+            tgt_lang=tgt_lang,
+            src_lang=src_lang,
+            script=script,
+            instructions=instructions,
+            **overrides,
         )
 
     # -- health ------------------------------------------------------------ #

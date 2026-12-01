@@ -128,6 +128,11 @@ class ApiBackend:
     socket, and a caller can swap the transport without touching this class.
     """
 
+    #: The hosted model is ``bodhan-ai/indic-translate``, which is not trained to
+    #: follow instructions, so the engine refuses them up front instead of
+    #: returning a translation that silently ignores them.
+    supports_instructions = False
+
     def __init__(
         self,
         api_key: str,

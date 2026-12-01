@@ -55,6 +55,18 @@ def add_language_args(p: argparse.ArgumentParser) -> None:
     )
 
 
+def add_instruction_args(p: argparse.ArgumentParser) -> None:
+    """Optional plain-English instructions, applied to every input segment."""
+    p.add_argument(
+        "--instruction",
+        action="append",
+        default=[],
+        metavar="TEXT",
+        help="an instruction for the translation, e.g. \"Keep 'Infosys' in English.\"; "
+        "repeat for more. Followed by bodhan-ai/indic-translate-IT",
+    )
+
+
 def add_sampling_args(p: argparse.ArgumentParser) -> None:
     """Decoding knobs. Greedy by default: reproducible, and best for translation."""
     gen = p.add_argument_group("generation")

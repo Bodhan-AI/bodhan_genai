@@ -19,6 +19,12 @@ plus a second task, transliteration, which changes a text's script without
 translating it. Both axes are selected by :func:`resolve_target_name`; see
 ``script=`` and ``task=`` below.
 
+``bodhan-ai/indic-translate-IT`` also follows plain-English instructions ("keep
+'Infosys' in English", "write dates as DD/MM/YYYY"). They go in an optional
+numbered block between ``<|instructions>`` and ``<instructions|>``; see
+``instructions=`` on :func:`build_instruction`. With no instructions the prompt
+is byte-identical for every checkpoint.
+
 Rendered through the checkpoint's chat template with ``add_generation_prompt=True``
 the result is byte-exactly::
 
@@ -55,6 +61,17 @@ TRANSLITERATE_TEMPLATE = "Transliterate the following text into {tgt}:\n\n{text}
 #: (id 1), but passing it as an explicit stop string survives template changes and
 #: costs nothing.
 STOP_STRINGS = ["<turn|>"]
+
+#: Markers around the optional instruction block. In the
+#: ``bodhan-ai/indic-translate-IT`` tokenizer each is ONE special token; other
+#: checkpoints read them as plain text, so instructions only take effect on a
+#: checkpoint trained to follow them. Written into the prompt as plain text.
+INSTRUCTIONS_START = "<|instructions>"
+INSTRUCTIONS_END = "<instructions|>"
+
+#: Strings a source text or an instruction may not contain: each would corrupt
+#: the structure of the rendered prompt rather than be translated.
+RESERVED_MARKERS = (INSTRUCTIONS_START, INSTRUCTIONS_END, *STOP_STRINGS)
 
 
 # --------------------------------------------------------------------------- #
@@ -342,22 +359,109 @@ def resolve_target_name(tgt_lang: str, *, script: str = "native", task: str = "t
         ) from None
 
 
+def normalize_instructions(
+    instructions: Iterable[str] | None, *, script: str = "native", task: str = "translate"
+) -> tuple[str, ...]:
+    """Validate and clean a list of instructions; return them as a tuple.
+
+    Each instruction is stripped, and empty ones are dropped, so ``()``,
+    ``None`` and ``["", " "]`` all mean "no instructions". An instruction must
+    fit on one line, must not contain a reserved marker, and is only accepted
+    for a native-script translation -- the only request instructions were
+    trained for.
+
+    >>> normalize_instructions(["  Keep 'Infosys' in English. ", ""])
+    ("Keep 'Infosys' in English.",)
+    """
+    if instructions is None:
+        return ()
+    if isinstance(instructions, str):
+        raise TypeError(
+            "instructions must be a list of strings, one instruction each, not a single string"
+        )
+    cleaned = tuple(line.strip() for line in instructions if line and line.strip())
+    if not cleaned:
+        return ()
+    if task != "translate" or script != "native":
+        raise ValueError(
+            "instructions are supported only for translation into the native script "
+            f"(got task={task!r}, script={script!r})"
+        )
+    for line in cleaned:
+        if "\n" in line or "\r" in line:
+            raise ValueError(f"each instruction must be a single line, got {line!r}")
+        _reject_markers(line, "an instruction")
+    return cleaned
+
+
+def instruction_block(instructions: Iterable[str]) -> str:
+    """Render already-validated instructions as the block that precedes the text.
+
+    Returns ``""`` for no instructions. Otherwise the numbered lines between the
+    two markers, ending in a newline so the text follows directly, with no blank
+    line in between. Built by concatenation: an instruction may contain braces.
+    """
+    lines = tuple(instructions)
+    if not lines:
+        return ""
+    numbered = "\n".join(f"{n}. {line}" for n, line in enumerate(lines, 1))
+    return INSTRUCTIONS_START + "\n" + numbered + "\n" + INSTRUCTIONS_END + "\n"
+
+
+def _reject_markers(value: str, what: str) -> None:
+    for marker in RESERVED_MARKERS:
+        if marker in value:
+            raise ValueError(f"{what} may not contain the reserved marker {marker!r}")
+
+
 def build_instruction(
-    text: str, tgt_lang: str, *, script: str = "native", task: str = "translate"
+    text: str,
+    tgt_lang: str,
+    *,
+    script: str = "native",
+    task: str = "translate",
+    instructions: Iterable[str] | None = None,
 ) -> str:
     """Render the user-turn instruction for one request.
 
     ``tgt_lang`` may be a FLORES-style code or a language name; it is resolved
     through :func:`resolve_target_name`. The defaults reproduce the original
     two-argument call byte-for-byte, so existing callers are unaffected.
+
+    ``instructions`` are plain-English directions such as ``"Keep 'Infosys' in
+    English."``. They are numbered and placed in a block between the opening
+    line and the text::
+
+        Translate the following text into Hindi:
+
+        <|instructions>
+        1. Keep 'Infosys' in English.
+        <instructions|>
+        The text.
+
+    Only ``bodhan-ai/indic-translate-IT`` is trained to follow them. With no
+    instructions the block is left out and the prompt is unchanged.
+
+    >>> build_instruction("Hi.", "Hindi", instructions=["Use formal address."])
+    'Translate the following text into Hindi:\\n\\n<|instructions>\\n1. Use formal address.\\n<instructions|>\\nHi.'
     """
     tgt_name = resolve_target_name(tgt_lang, script=script, task=task)
+    cleaned = normalize_instructions(instructions, script=script, task=task)
     template = TRANSLITERATE_TEMPLATE if task == "transliterate" else TEMPLATE
-    return template.replace("{tgt}", tgt_name).replace("{text}", text)
+    if not cleaned:
+        return template.replace("{tgt}", tgt_name).replace("{text}", text)
+
+    _reject_markers(text, "the text")
+    return template.replace("{tgt}", tgt_name).replace("{text}", instruction_block(cleaned) + text)
 
 
 def build_conversation(
-    text: str, tgt_lang: str, *, script: str = "native", task: str = "translate"
+    text: str,
+    tgt_lang: str,
+    *,
+    script: str = "native",
+    task: str = "translate",
+    instructions: Iterable[str] | None = None,
 ) -> list[dict[str, str]]:
     """Build the single-turn conversation to hand to the chat template.
 
@@ -365,9 +469,8 @@ def build_conversation(
     ``add_generation_prompt=True`` this is exactly the request format the model
     expects.
     """
-    return [
-        {"role": "user", "content": build_instruction(text, tgt_lang, script=script, task=task)}
-    ]
+    content = build_instruction(text, tgt_lang, script=script, task=task, instructions=instructions)
+    return [{"role": "user", "content": content}]
 
 
 def render_conversations(requests: Iterable[MTRequest]) -> list[list[dict[str, str]]]:
@@ -377,4 +480,9 @@ def render_conversations(requests: Iterable[MTRequest]) -> list[list[dict[str, s
     goes through here, so there is exactly one call site that knows the contract
     and no two runtimes can drift apart.
     """
-    return [build_conversation(r.text, r.tgt_lang, script=r.script, task=r.task) for r in requests]
+    return [
+        build_conversation(
+            r.text, r.tgt_lang, script=r.script, task=r.task, instructions=r.instructions
+        )
+        for r in requests
+    ]

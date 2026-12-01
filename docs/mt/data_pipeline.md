@@ -28,6 +28,21 @@ says which is which:
 {"eng": "The meeting has been postponed.",      "hin": "बैठक स्थगित कर दी गई है।"}
 ```
 
+For [`bodhan-ai/indic-translate-IT`](https://huggingface.co/bodhan-ai/indic-translate-IT), a row
+can also carry instructions — a list of strings, in a field the source names with
+`instructions_field`:
+
+```json
+{"eng": "Call Dr. Mehta today.", "hin": "आज Dr. Mehta को फ़ोन करें।", "instructions": ["Keep 'Dr. Mehta' in English."]}
+```
+
+A row with instructions is rendered with the served opening line and the instruction block (see
+[the prompt contract](prompt_contract.md#instructions)), and its output row also gets an
+`instructions` field. A row where the field is missing, `null` or `[]` renders as plain bitext, so
+one corpus can mix both. Rows emitted in the reverse direction are always plain: the
+instructions refer to the source side. A malformed value (not a list of strings, a multi-line
+instruction, a reserved marker) stops the render with the corpus name, instead of being skipped.
+
 ### Output
 
 ```json
@@ -66,6 +81,7 @@ sources:
     tgt_lang: "hin_Deva"
     reverse_fraction: 1.0
     limit: null
+    instructions_field: null      # e.g. "instructions"; for bodhan-ai/indic-translate-IT
 ```
 
 | field | notes |

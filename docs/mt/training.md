@@ -81,6 +81,26 @@ NUM_GPUS=4 scripts/mt/train_lora.sh              # override the GPU count
 Re-running with the same `training.output_dir` resumes from the last checkpoint
 (optimizer/scheduler/LR/step restored). Set `resume: false` to start fresh.
 
+### Which model to start from
+
+The recipe, the launchers and the merge step are the same for both releases, which share one base
+model. Set `model.model_path`:
+
+| `model.model_path` | when |
+|---|---|
+| `bodhan-ai/indic-translate` (default) | plain translation |
+| `bodhan-ai/indic-translate-IT` | your data has instructions, or you want to keep instruction following |
+
+To keep or teach instruction following, finetune `indic-translate-IT` on data that includes
+instructed rows (`instructions_field` in the render config, see
+[the data pipeline](data_pipeline.md)), and leave `model.tokenizer_path` empty so the tokenizer
+comes from the model: its two instruction markers must stay single special tokens. A mix of
+instructed and plain rows keeps both skills.
+
+Multi-node runs use `configs/mt/accelerate/multinode.yaml` (c10d rendezvous): start one
+`accelerate launch` per node with `--num_machines`, `--machine_rank` and `--main_process_ip`
+set, as the comment at the top of that file shows.
+
 ### The recipe
 
 | setting | value | why |

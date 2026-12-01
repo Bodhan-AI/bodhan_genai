@@ -24,6 +24,7 @@ from __future__ import annotations
 import logging
 import os
 import time
+from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
@@ -31,6 +32,7 @@ from bodhan_genai.mt.engine.types import MTResult, MTSamplingConfig
 from bodhan_genai.mt.templates.prompt import (
     STOP_STRINGS,
     build_conversation,
+    normalize_instructions,
     resolve_target_name,
 )
 
@@ -79,6 +81,7 @@ class MTClient:
         src_lang: str | None = None,
         script: str = "native",
         task: str = "translate",
+        instructions: Sequence[str] | None = None,
         **overrides,
     ) -> MTResult:
         """Translate one segment. Transport errors land in ``MTResult.error``.
@@ -86,14 +89,21 @@ class MTClient:
         ``script`` selects the output rendering (``native``, ``roman``,
         ``code_mixed``) and ``task`` picks translation or transliteration. The
         served model carries all of them, so this client exposes all of them.
+        ``instructions`` are plain-English directions, one per item, for a
+        server running ``bodhan-ai/indic-translate-IT``.
         """
         tgt_name = resolve_target_name(tgt_lang, script=script, task=task)
+        # Raised, not put in MTResult.error: a bad instruction is a caller bug,
+        # the same as a bad language, not a transport failure.
+        messages = build_conversation(
+            text, tgt_lang, script=script, task=task, instructions=instructions
+        )
         sc = self.sampling.merged(**overrides)
         result = MTResult(source=text, src_lang=src_lang, tgt_lang=tgt_name)
 
         body: dict[str, Any] = {
             "model": self.model,
-            "messages": build_conversation(text, tgt_lang, script=script, task=task),
+            "messages": messages,
             "temperature": sc.temperature,
             "max_tokens": sc.max_new_tokens,
             # <turn|> is already an EOS; sending it as a stop is harmless and
@@ -133,6 +143,7 @@ class MTClient:
         src_lang: str | None = None,
         script: str = "native",
         task: str = "translate",
+        instructions: Sequence[str] | None = None,
         num_workers: int = 32,
         **overrides,
     ) -> list[MTResult]:
@@ -142,13 +153,21 @@ class MTClient:
         queue fed. Results stay aligned with ``texts`` regardless of completion
         order, so a failed row never shifts the ones after it.
         """
-        resolve_target_name(tgt_lang, script=script, task=task)  # fail fast, before fan-out
+        # Fail fast, before fan-out.
+        resolve_target_name(tgt_lang, script=script, task=task)
+        instructions = normalize_instructions(instructions, script=script, task=task)
         if not texts:
             return []
 
         def _one(text: str) -> MTResult:
             return self.translate(
-                text, tgt_lang=tgt_lang, src_lang=src_lang, script=script, task=task, **overrides
+                text,
+                tgt_lang=tgt_lang,
+                src_lang=src_lang,
+                script=script,
+                task=task,
+                instructions=instructions,
+                **overrides,
             )
 
         with ThreadPoolExecutor(max_workers=max(1, min(num_workers, len(texts)))) as pool:
@@ -179,6 +198,7 @@ def main(argv: list[str] | None = None) -> int:
     import argparse
 
     from bodhan_genai.mt.inference.common import (
+        add_instruction_args,
         add_io_args,
         add_language_args,
         add_sampling_args,
@@ -199,6 +219,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--timeout", type=float, default=120.0)
     p.add_argument("--num-workers", type=int, default=32)
     add_language_args(p)
+    add_instruction_args(p)
     add_io_args(p)
     add_sampling_args(p)
     args = p.parse_args(argv)
@@ -234,6 +255,7 @@ def main(argv: list[str] | None = None) -> int:
         texts,
         tgt_lang=args.tgt_lang,
         src_lang=args.src_lang,
+        instructions=args.instruction,
         num_workers=args.num_workers,
     )
     write_results(results, args.output_file)

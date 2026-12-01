@@ -87,6 +87,61 @@ that is silently wrong:
 - `task="transliterate"` with English — same reason.
 - `script="code_mixed"` with `task="transliterate"` — code-mix changes the lexicon, not the script.
 
+## Instructions
+
+[`bodhan-ai/indic-translate-IT`](https://huggingface.co/bodhan-ai/indic-translate-IT) is built on
+the same base model as `bodhan-ai/indic-translate`, and it also follows instructions written in
+plain English: keep a name in English, use a fixed translation for a term, write dates as
+DD/MM/YYYY, keep the headings, summarise one paragraph, and so on. Pass them as a list, one
+instruction per item:
+
+```python
+engine.translate(
+    "Take one Paracetamol tablet after meals, twice a day.",
+    tgt_lang="hin_Deva",
+    instructions=["Keep 'Paracetamol' in English.", "Write all numbers with Devanagari digits."],
+)
+```
+
+They are numbered and placed in a block between the opening line and the text. There is no blank
+line between the block and the text:
+
+```
+Translate the following text into Hindi:
+
+<|instructions>
+1. Keep 'Paracetamol' in English.
+2. Write all numbers with Devanagari digits.
+<instructions|>
+Take one Paracetamol tablet after meals, twice a day.
+```
+
+- **With no instructions the block is left out**, and the prompt is the same, byte for byte, as
+  for `bodhan-ai/indic-translate`. Every script, backend and finetune path in this package works
+  with both models; only the instructions need `indic-translate-IT`.
+- `<|instructions>` and `<instructions|>` are written as plain text. The `indic-translate-IT`
+  tokenizer turns each into one special token. Load the tokenizer that ships with the model, or
+  the markers become ordinary text and the instructions are ignored.
+- Write the instructions **in English**, also for a translation into English. Put terms and names
+  in single quotes, and point at one part of the text by quoting its first words, e.g.
+  `the paragraph starting "Heavy rain is expected"`.
+- Instructions apply to every segment of a `translate_batch` call. Send separate calls for
+  segments that need different instructions.
+
+These raise rather than being sent:
+
+- instructions with `script="roman"` or `"code_mixed"`, or with `task="transliterate"` — the model
+  follows instructions for native-script translation only;
+- an instruction that spans more than one line;
+- `<|instructions>`, `<instructions|>` or `<turn|>` inside an instruction, or inside the text of an
+  instructed request;
+- instructions on the hosted API backend, which serves `bodhan-ai/indic-translate`. Serve
+  `indic-translate-IT` yourself (`backend="vllm"` or `"hf"`, or `scripts/mt/serve.sh --model
+  bodhan-ai/indic-translate-IT` and `MTClient`).
+
+The model card of `bodhan-ai/indic-translate-IT` lists the kinds of instruction it follows and
+their limits.
+
 ## Languages
 
 26 language-script combinations: 22 Eighth-Schedule languages + English, giving 44 directions.
@@ -219,4 +274,5 @@ Before shipping anything that builds a request:
 - [ ] Target language named, source language absent
 - [ ] One `user` turn, no `system` turn
 - [ ] Multi-script languages use the qualified name or explicit code
+- [ ] Instructions passed as `instructions=[...]`, never pasted into the text
 - [ ] `pytest tests/mt/test_prompt_contract.py tests/mt/test_trl_template_parity.py` green

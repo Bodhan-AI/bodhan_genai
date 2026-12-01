@@ -85,7 +85,8 @@ class MTRequest:
     ``script`` selects the output rendering -- ``native``, ``roman`` or
     ``code_mixed``. ``task`` is ``translate`` or ``transliterate``. ``src_lang``
     is bookkeeping only: the prompt never names the source language and it is
-    never sent.
+    never sent. ``instructions`` are optional plain-English directions, followed
+    by ``bodhan-ai/indic-translate-IT``; empty means a plain translation.
     """
 
     text: str
@@ -93,6 +94,7 @@ class MTRequest:
     script: str = "native"
     task: str = "translate"
     src_lang: str | None = None
+    instructions: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

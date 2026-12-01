@@ -44,7 +44,14 @@ from typing import Any
 
 import yaml
 
+from bodhan_genai.mt.templates.prompt import (
+    RESERVED_MARKERS,
+    instruction_block,
+    normalize_instructions,
+)
 from bodhan_genai.mt.templates.variants import (
+    EVAL_TEMPLATE_INDEX,
+    TARGET_ONLY_TEMPLATES,
     choose_template,
     display_name,
     get_templates,
@@ -74,6 +81,11 @@ class SourceConfig:
     reverse_fraction: float = 0.0
     #: Stop after this many input rows (None = all). Useful for smoke runs.
     limit: int | None = None
+    #: Optional field holding a list of plain-English instructions for the row,
+    #: for finetuning ``bodhan-ai/indic-translate-IT``. A row with instructions
+    #: is rendered with the served instruction plus the instruction block; a row
+    #: without them (missing, null or empty list) renders as plain bitext.
+    instructions_field: str | None = None
 
     def __post_init__(self) -> None:
         if not 0.0 <= self.reverse_fraction <= 1.0:
@@ -176,15 +188,31 @@ def render_row(
     variant: str,
     rng: random.Random,
     extra_languages: dict[str, str] | None = None,
+    instructions: tuple[str, ...] = (),
 ) -> dict[str, Any]:
-    """Render one directed pair into a chat row."""
+    """Render one directed pair into a chat row.
+
+    ``instructions`` (already validated) put the instruction block in front of
+    the source text. Such a row always uses the served, target-only opening
+    line -- the one the instructions are followed under -- and draws nothing
+    from ``rng``.
+    """
     src_name = display_name(src_lang, extra_languages)
     tgt_name = display_name(tgt_lang, extra_languages)
-    template_id = choose_template(rng, variant)
-    instruction = render_instruction(
-        get_templates(variant)[template_id], tgt_name, src_text, src_name
-    )
-    return {
+    if instructions:
+        variant = "target_only"
+        template_id = EVAL_TEMPLATE_INDEX
+        instruction = render_instruction(
+            TARGET_ONLY_TEMPLATES[template_id],
+            tgt_name,
+            instruction_block(instructions) + src_text,
+        )
+    else:
+        template_id = choose_template(rng, variant)
+        instruction = render_instruction(
+            get_templates(variant)[template_id], tgt_name, src_text, src_name
+        )
+    row: dict[str, Any] = {
         "messages": [
             {"role": "user", "content": instruction},
             {"role": "assistant", "content": tgt_text},
@@ -198,6 +226,9 @@ def render_row(
         "template_variant": variant,
         "template_id": template_id,
     }
+    if instructions:
+        row["instructions"] = list(instructions)
+    return row
 
 
 def _dedup_key(src_lang: str, tgt_lang: str, src_text: str, tgt_text: str) -> bytes:
@@ -210,6 +241,34 @@ def _dedup_key(src_lang: str, tgt_lang: str, src_text: str, tgt_text: str) -> by
     """
     payload = "\x1f".join((src_lang, tgt_lang, src_text, tgt_text)).encode("utf-8")
     return hashlib.blake2b(payload, digest_size=16).digest()
+
+
+def _row_instructions(
+    row: dict[str, Any], source: SourceConfig, corpus: str, src_text: str
+) -> tuple[str, ...]:
+    """Read and validate one row's instructions; ``()`` when it has none.
+
+    A malformed value raises rather than being skipped: a row whose instructions
+    are silently dropped trains the model to ignore them.
+    """
+    if not source.instructions_field:
+        return ()
+    value = row.get(source.instructions_field)
+    if value is None:
+        return ()
+    if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
+        raise ValueError(
+            f"{corpus}: field {source.instructions_field!r} must be a list of strings, "
+            f"got {type(value).__name__}"
+        )
+    try:
+        cleaned = normalize_instructions(value)
+    except ValueError as exc:
+        raise ValueError(f"{corpus}: {exc}") from None
+    # The same check the served prompt applies to the text.
+    if cleaned and any(marker in src_text for marker in RESERVED_MARKERS):
+        raise ValueError(f"{corpus}: a source text contains a reserved marker {RESERVED_MARKERS}")
+    return cleaned
 
 
 def render_source(
@@ -234,6 +293,9 @@ def render_source(
         if not src_text or not tgt_text:
             stats[f"{corpus}:empty"] += 1
             continue
+        instructions = _row_instructions(row, source, corpus, src_text)
+        if instructions:
+            stats[f"{corpus}:instructed"] += 1
 
         yield (
             _dedup_key(source.src_lang, source.tgt_lang, src_text, tgt_text),
@@ -246,10 +308,13 @@ def render_source(
                 variant=cfg.template_variant,
                 rng=fwd_rng,
                 extra_languages=cfg.extra_languages,
+                instructions=instructions,
             ),
         )
         stats[f"{corpus}:{source.src_lang}-{source.tgt_lang}"] += 1
 
+        # The reverse row is plain: instructions name spans of the source side,
+        # which is the target once the pair is flipped.
         if source.reverse_fraction and pick_rng.random() < source.reverse_fraction:
             yield (
                 _dedup_key(source.tgt_lang, source.src_lang, tgt_text, src_text),

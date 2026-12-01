@@ -205,6 +205,26 @@ engine.transliterate(text, lang="hin_Deva", script="native")  # and back
 `script="roman"` asks for the target language written in Latin letters — not a translation into
 English, which is `tgt_lang="eng_Latn"`.
 
+Instructions, with [`bodhan-ai/indic-translate-IT`](https://huggingface.co/bodhan-ai/indic-translate-IT)
+— the same base model, trained to also follow plain-English instructions. Everything on this page
+works with either model; pass the one you want as `model`:
+
+```python
+with IndicMTEngine("bodhan-ai/indic-translate-IT") as engine:
+    engine.translate(
+        "Please submit the form to Dr. Mehta at Infosys before Friday.",
+        tgt_lang="mar_Deva",
+        instructions=[
+            "Keep these names in English, exactly as in the source: 'Infosys' and 'Dr. Mehta'."
+        ],
+    )
+```
+
+The CLIs take `--instruction "..."` (repeat it for more), and `MTClient.translate(...,
+instructions=[...])` sends them to a server started with `scripts/mt/serve.sh --model
+bodhan-ai/indic-translate-IT`. The format and the rules are in
+[docs/mt/prompt_contract.md](../../../docs/mt/prompt_contract.md#instructions).
+
 Per-row failures land in `result.error` rather than raising, so one bad segment never loses a run.
 Check `result.truncated` too: a translation that hit the token budget comes back fluent and simply
 stops, and nothing else signals it.
@@ -257,7 +277,7 @@ scripts/mt/infer.sh --tgt-lang Tamil --document --input-file article.txt --max-n
 ### 4. Serve
 
 ```bash
-scripts/mt/serve.sh                                     # or CHECKPOINT=/path/to/ckpt
+scripts/mt/serve.sh                                     # or --model /path/to/ckpt
 python examples/mt/serve_client.py --tgt-lang hin_Deva --text "Hello world"
 ```
 
