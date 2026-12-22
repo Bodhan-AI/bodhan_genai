@@ -210,6 +210,43 @@ def test_unknown_backend_string_is_rejected():
         IndicMTEngine("dummy", backend="tensorrt")
 
 
+def test_missing_vllm_explains_the_cpu_hf_path(monkeypatch):
+    """Only a missing top-level vllm package gets translated to install guidance."""
+    import builtins
+
+    real_import = builtins.__import__
+
+    def missing_vllm(name, *args, **kwargs):
+        if name == "vllm":
+            raise ModuleNotFoundError("No module named 'vllm'", name="vllm")
+        return real_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", missing_vllm)
+    with pytest.raises(ModuleNotFoundError, match="mt-hf-infer") as excinfo:
+        IndicMTEngine("dummy", backend="vllm")
+
+    assert "backend='hf'" in str(excinfo.value)
+    assert "device='cpu'" in str(excinfo.value)
+    assert excinfo.value.__cause__.name == "vllm"
+
+
+def test_unrelated_vllm_import_error_is_not_rewritten(monkeypatch):
+    import builtins
+
+    real_import = builtins.__import__
+
+    def missing_transitive_dependency(name, *args, **kwargs):
+        if name == "vllm":
+            raise ModuleNotFoundError("No module named 'missing_dep'", name="missing_dep")
+        return real_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", missing_transitive_dependency)
+    with pytest.raises(ModuleNotFoundError, match="missing_dep") as excinfo:
+        IndicMTEngine("dummy", backend="vllm")
+
+    assert "mt-hf-infer" not in str(excinfo.value)
+
+
 def test_context_manager_closes_the_backend():
     backend = FakeBackend()
     with IndicMTEngine("dummy", backend=PromptedBackend(backend)) as engine:

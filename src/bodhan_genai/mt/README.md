@@ -93,13 +93,10 @@ model difference: prompting `"Sindhi"` instead of `"Sindhi (Devanagari script)"`
 
 ## Install
 
-```bash
-./install.sh --extras all-mt      # or plain ./install.sh for every modality
-source .venv/bin/activate
-```
-
-No flash-attn — IndicTranslate runs on `sdpa`. Extras: `[mt-data]`, `[mt-train]`, `[mt-infer]`,
-`[mt-serve]`, aggregated as `[all-mt]`.
+The [repository installation guide](../../../README.md#install) covers the GPU stack and the
+Linux CPU HF reference path. IndicTranslate runs on `sdpa`, so it needs no flash-attn.
+`[mt-hf-infer]` is the separate Transformers runtime for local CPU reference inference and
+unmerged PEFT adapters; it is a slow, memory-intensive fp32 path rather than a throughput setup.
 
 The installer gates on two checks that catch real failures: that `transformers` actually registers
 the Gemma 4 architecture, and that `torch.cuda.is_available()` — a vLLM wheel built for a newer
@@ -187,6 +184,24 @@ with IndicMTEngine("bodhan-ai/indic-translate-IT") as engine:
 ```
 
 Note what is never passed: a source language. The same call handles both directions.
+
+### Local CPU inference
+
+The no-token default stays `backend="vllm"`; choose HF explicitly on CPU:
+
+```python
+from bodhan_genai.mt import IndicMTEngine
+
+with IndicMTEngine(
+    "bodhan-ai/indic-translate-IT", backend="hf", device="cpu", dtype="float32"
+) as engine:
+    print(engine.translate("The committee approved the proposal.", tgt_lang="hin_Deva").text)
+```
+
+```bash
+python -m bodhan_genai.mt.inference.cli hf --device cpu --dtype float32 \
+    --tgt-lang Hindi --text "The committee approved the proposal."
+```
 
 Batch and document modes:
 

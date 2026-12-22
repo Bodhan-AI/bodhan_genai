@@ -80,9 +80,25 @@ and deviating from it is the number-one cause of broken environments.
 | `--extras all-tts` / `all-mt` / `all-ocr` / `all-asr` | lean single-modality install |
 | `--no-venv` | install into the already-active environment |
 | `--cpu` | laptop / CI dev install, no GPU wheels |
+| `--cpu --extras mt-hf-infer` | local CPU MT with Transformers; no vLLM |
 | `--offline WHEEL_DIR` | air-gapped nodes |
 | `--no-flash-attn` | skip the flash-attn source build (IndicSpeak *training* only) |
 | `CUDA_TAG=cu126` | match a different driver CUDA line (default `cu129`) |
+
+### CPU MT
+
+The CPU installer is supported on Linux and installs only the Transformers reference path. It is
+intended for single-request checks, not corpus throughput: the model is large, uses substantially
+more memory in CPU-safe fp32, and generation is slow. It does not change `IndicMTEngine()`'s
+no-token default, which remains vLLM for GPU users.
+
+```bash
+./install.sh --cpu --extras mt-hf-infer
+source .venv/bin/activate
+```
+
+`install.sh` is a POSIX/Bash launcher. Linux is the supported target; macOS and native Windows
+wheel resolution are not verified.
 
 <details>
 <summary>Manual pip, and air-gapped nodes</summary>

@@ -178,7 +178,17 @@ class _VllmBackend:
             # set this; the TTS and MT engines did not, which made the noise look modality-specific.
             os.environ.setdefault("VLLM_USE_DEEP_GEMM", "0")
 
-            from vllm import LLM
+            try:
+                from vllm import LLM
+            except ModuleNotFoundError as exc:
+                if exc.name != "vllm":
+                    raise
+                raise ModuleNotFoundError(
+                    "The vLLM backend is not installed. For local CPU translation, run "
+                    "./install.sh --cpu --extras mt-hf-infer and construct "
+                    "IndicMTEngine(backend='hf', device='cpu', dtype='float32'). "
+                    "vLLM requires the GPU install."
+                ) from exc
 
             logger.info("loading vLLM engine: %s", model)
             self._llm = LLM(**kwargs)
