@@ -33,6 +33,22 @@ Reinstall against a matching line:
 CUDA_TAG=cu126 ./install.sh      # default is cu129
 ```
 
+## `ModuleNotFoundError: No module named 'vllm'` on a CPU machine
+
+The default local MT backend is vLLM when no Bodhan API key is set; vLLM is the GPU throughput
+path and is intentionally absent from CPU installs. Install the supported Transformers runtime and
+select it explicitly:
+
+```bash
+./install.sh --cpu --extras mt-hf-infer
+python -m bodhan_genai.mt.inference.cli hf --device cpu --dtype float32 \
+    --tgt-lang Hindi --text "Hello world."
+```
+
+Or construct `IndicMTEngine(..., backend="hf", device="cpu", dtype="float32")`. CPU inference is
+slow and uses substantial fp32 memory. Linux is the supported installer target; macOS and native
+Windows wheel resolution are not verified.
+
 ## `EngineCore failed to start`, with no further explanation
 
 vLLM 0.26 samples through a flashinfer kernel it JIT-compiles at engine warm-up, and that build

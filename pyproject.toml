@@ -147,13 +147,24 @@ mt-train = [
   "filelock>=3.13",
   "wandb==0.28.0",
 ]
-# Offline batch inference + the HF reference path.
+# Offline batch inference (vLLM throughput path).
 mt-infer = [
   "vllm>=0.20",
   "torch>=2.11",
   "transformers==5.13.1",
   "accelerate==1.14.0",
   "safetensors==0.8.0",
+]
+# CPU-capable HF reference inference. Keep this separate from mt-infer: vLLM is
+# CUDA-only, while this path is also the documented way to run an unmerged adapter.
+mt-hf-infer = [
+  "torch>=2.11",
+  "transformers==5.13.1",
+  "accelerate==1.14.0",
+  "safetensors==0.8.0",
+  "sentencepiece==0.2.2",
+  "peft==0.20.0",
+  "pillow>=12",
 ]
 # Serving is stock `vllm serve` (scripts/mt/serve.sh) plus a typed client.
 mt-serve = [

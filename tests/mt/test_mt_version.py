@@ -53,3 +53,21 @@ def test_public_api_surface_is_exactly_as_declared():
 def test_every_declared_name_actually_resolves():
     for name in PUBLIC_API:
         assert getattr(mt, name) is not None, name
+
+
+def test_hf_inference_extra_is_cpu_capable_and_supports_adapters():
+    pyproject = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text())
+    deps = pyproject["project"]["optional-dependencies"]
+    hf = deps["mt-hf-infer"]
+
+    assert "vllm" not in " ".join(hf).lower()
+    for dependency in (
+        "torch>=2.11",
+        "transformers==5.13.1",
+        "accelerate==1.14.0",
+        "safetensors==0.8.0",
+        "sentencepiece==0.2.2",
+        "peft==0.20.0",
+        "pillow>=12",
+    ):
+        assert dependency in hf

@@ -99,7 +99,19 @@ source .venv/bin/activate
 ```
 
 No flash-attn — IndicTranslate runs on `sdpa`. Extras: `[mt-data]`, `[mt-train]`, `[mt-infer]`,
-`[mt-serve]`, aggregated as `[all-mt]`.
+`[mt-serve]`, aggregated as `[all-mt]`. `[mt-hf-infer]` is the separate Transformers runtime for
+local CPU reference inference and unmerged PEFT adapters.
+
+For local CPU inference on supported Linux systems:
+
+```bash
+./install.sh --cpu --extras mt-hf-infer
+source .venv/bin/activate
+```
+
+This is a reference path, not a throughput configuration: the 7.94B-parameter model needs
+substantial fp32 memory and is slow on CPU. Linux is the supported installer target; macOS and
+native Windows wheel resolution are not verified.
 
 The installer gates on two checks that catch real failures: that `transformers` actually registers
 the Gemma 4 architecture, and that `torch.cuda.is_available()` — a vLLM wheel built for a newer
@@ -187,6 +199,24 @@ with IndicMTEngine("bodhan-ai/indic-translate-IT") as engine:
 ```
 
 Note what is never passed: a source language. The same call handles both directions.
+
+### Local CPU inference
+
+The no-token default stays `backend="vllm"`; choose HF explicitly on CPU:
+
+```python
+from bodhan_genai.mt import IndicMTEngine
+
+with IndicMTEngine(
+    "bodhan-ai/indic-translate-IT", backend="hf", device="cpu", dtype="float32"
+) as engine:
+    print(engine.translate("The committee approved the proposal.", tgt_lang="hin_Deva").text)
+```
+
+```bash
+python -m bodhan_genai.mt.inference.cli hf --device cpu --dtype float32 \
+    --tgt-lang Hindi --text "The committee approved the proposal."
+```
 
 Batch and document modes:
 

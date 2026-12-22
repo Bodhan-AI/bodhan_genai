@@ -53,6 +53,7 @@ TORCH_VERSION="2.11.0"
 # 0.20.2 environment used.
 VLLM_VERSION="${VLLM_VERSION:-0.26.0}"
 CU_INDEX="https://download.pytorch.org/whl/${CUDA_TAG}"
+CPU_INDEX="https://download.pytorch.org/whl/cpu"
 VLLM_INDEX="https://wheels.vllm.ai/${VLLM_VERSION}/${CUDA_TAG}"
 # flashinfer-cubin is in vLLM 0.26's own requirements/cuda.txt but is NOT published to PyPI, so
 # a plain `pip install vllm` silently omits it. Without it flashinfer JIT-compiles kernels at
@@ -87,6 +88,24 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
+
+# CPU mode remains a light dev/test install by default. Local MT inference is
+# deliberately opt-in: the other MT extras either require vLLM or are not an
+# inference runtime, so accepting them here would silently produce a broken setup.
+CPU_EXTRAS="dev"
+if [ "$MODE" = "cpu" ]; then
+  case "$EXTRAS" in
+    all) ;;
+    mt-hf-infer) CPU_EXTRAS="mt-hf-infer,dev" ;;
+    *)
+      echo "ERROR: --cpu supports only the default dev install or --extras mt-hf-infer." >&2
+      echo "       For local CPU translation run: ./install.sh --cpu --extras mt-hf-infer" >&2
+      echo "       Then select backend='hf', device='cpu', dtype='float32'." >&2
+      echo "       vLLM extras require the GPU install: ./install.sh --extras $EXTRAS" >&2
+      exit 2
+      ;;
+  esac
+fi
 
 # flash-attn is a TTS *training* dependency and nothing else. A lean MT- or OCR-only
 # install has no use for a tens-of-minutes CUDA source build — `--modality ocr` used to
@@ -178,8 +197,13 @@ if not torch.__version__.startswith('${TORCH_VERSION}'):
 " || exit 1
     ;;
   cpu)
-    # Core + dev only: enough for the CPU test suite and the prompt/template modules.
-    $PIP install -e ".[dev]" --constraint "$CONSTRAINTS"
+    # Match requirements-ci.txt: pin the CPU torch wheel before resolving the HF extra.
+    # This keeps local CPU installs free of CUDA wheels and prevents the resolver from
+    # selecting a newer, unvalidated torch line.
+    if [ "$EXTRAS" = "mt-hf-infer" ]; then
+      $PIP install "torch==${TORCH_VERSION}" --index-url "$CPU_INDEX"
+    fi
+    $PIP install -e ".[${CPU_EXTRAS}]" --constraint "$CONSTRAINTS"
     ;;
   offline)
     # torchaudio/torchvision are TTS-only; demanding them would fail against a wheel
@@ -296,4 +320,6 @@ EOF
 fi
 
 echo "bodhan-genai installed (environment: $VENV_DIR, extras: $EXTRAS, mode: $MODE)."
-[ "$USE_VENV" = 1 ] && echo "Activate with: source $VENV_DIR/bin/activate"
+if [ "$USE_VENV" = 1 ]; then
+  echo "Activate with: source $VENV_DIR/bin/activate"
+fi
