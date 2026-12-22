@@ -55,8 +55,8 @@ every request, which looks like a broken endpoint.
 
 Nothing that names a backend today changes behaviour.
 
-For local CPU inference, install `mt-hf-infer` and select `backend="hf"` explicitly; the
-no-token fallback intentionally remains vLLM for GPU throughput.
+For local CPU inference, follow the [CPU MT installation](../../README.md#cpu-mt) and select
+`backend="hf"` explicitly; the no-token fallback intentionally remains vLLM for GPU throughput.
 
 ```python
 IndicMTEngine(ckpt, backend="vllm")  # force local

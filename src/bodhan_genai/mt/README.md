@@ -93,25 +93,10 @@ model difference: prompting `"Sindhi"` instead of `"Sindhi (Devanagari script)"`
 
 ## Install
 
-```bash
-./install.sh --extras all-mt      # or plain ./install.sh for every modality
-source .venv/bin/activate
-```
-
-No flash-attn — IndicTranslate runs on `sdpa`. Extras: `[mt-data]`, `[mt-train]`, `[mt-infer]`,
-`[mt-serve]`, aggregated as `[all-mt]`. `[mt-hf-infer]` is the separate Transformers runtime for
-local CPU reference inference and unmerged PEFT adapters.
-
-For local CPU inference on supported Linux systems:
-
-```bash
-./install.sh --cpu --extras mt-hf-infer
-source .venv/bin/activate
-```
-
-This is a reference path, not a throughput configuration: the 7.94B-parameter model needs
-substantial fp32 memory and is slow on CPU. Linux is the supported installer target; macOS and
-native Windows wheel resolution are not verified.
+The [repository installation guide](../../../README.md#install) covers the GPU stack and the
+Linux CPU HF reference path. IndicTranslate runs on `sdpa`, so it needs no flash-attn.
+`[mt-hf-infer]` is the separate Transformers runtime for local CPU reference inference and
+unmerged PEFT adapters; it is a slow, memory-intensive fp32 path rather than a throughput setup.
 
 The installer gates on two checks that catch real failures: that `transformers` actually registers
 the Gemma 4 architecture, and that `torch.cuda.is_available()` — a vLLM wheel built for a newer
